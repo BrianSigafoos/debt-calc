@@ -1,0 +1,329 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Debt Payoff Calculator</title>
+    <link rel="stylesheet" href="styles.css" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;700&family=JetBrains+Mono:wght@400;500&display=swap"
+      rel="stylesheet"
+    />
+  </head>
+  <body>
+    <div class="container">
+      <header>
+        <h1>Debt Payoff Calculator</h1>
+        <p class="subtitle">See your path to zero</p>
+      </header>
+
+      <div class="main-grid">
+        <!-- Inputs Panel -->
+        <div class="card inputs-panel">
+          <div class="card-title">Your Situation</div>
+
+          <div class="currency-toggle">
+            <button class="currency-btn active" data-currency="USD">USD</button>
+            <button class="currency-btn" data-currency="EUR">EUR</button>
+            <button class="currency-btn" data-currency="GBP">GBP</button>
+            <button class="currency-btn" data-currency="ZAR">ZAR</button>
+          </div>
+
+          <div class="fx-row" id="fxRow">
+            <div class="input-group">
+              <label>Exchange Rate (1 USD = ?)</label>
+              <div class="input-wrapper">
+                <input
+                  type="number"
+                  id="fxRate"
+                  value="1"
+                  step="0.01"
+                  min="0"
+                />
+              </div>
+            </div>
+          </div>
+
+          <div class="input-group">
+            <label>Current Balance</label>
+            <div class="input-wrapper">
+              <span class="input-prefix" id="currencySymbol">$</span>
+              <input
+                type="number"
+                id="balance"
+                class="has-prefix"
+                value="5000"
+                step="100"
+                min="0"
+              />
+            </div>
+          </div>
+
+          <div class="input-group">
+            <label>APR (Annual Percentage Rate)</label>
+            <div class="input-wrapper">
+              <input
+                type="number"
+                id="apr"
+                class="has-suffix"
+                value="22.99"
+                step="0.01"
+                min="0"
+                max="100"
+              />
+              <span class="input-suffix">%</span>
+            </div>
+          </div>
+
+          <div class="input-group">
+            <label>Monthly Payment</label>
+            <div class="input-wrapper">
+              <span class="input-prefix" id="currencySymbol2">$</span>
+              <input
+                type="number"
+                id="payment"
+                class="has-prefix"
+                value="200"
+                step="10"
+                min="0"
+              />
+            </div>
+          </div>
+
+          <div class="input-group">
+            <label>Monthly Fees</label>
+            <div class="input-wrapper">
+              <span class="input-prefix" id="currencySymbol3">$</span>
+              <input
+                type="number"
+                id="fees"
+                class="has-prefix"
+                value="0"
+                step="1"
+                min="0"
+              />
+            </div>
+          </div>
+
+          <div class="input-group">
+            <label>New Spending per Month</label>
+            <div class="input-wrapper">
+              <span class="input-prefix" id="currencySymbol4">$</span>
+              <input
+                type="number"
+                id="newSpending"
+                class="has-prefix"
+                value="0"
+                step="50"
+                min="0"
+              />
+            </div>
+          </div>
+
+          <div class="input-group">
+            <label>Time Limit</label>
+            <div class="input-wrapper">
+              <input
+                type="number"
+                id="timeLimit"
+                class="has-suffix"
+                value="60"
+                step="1"
+                min="1"
+                max="360"
+              />
+              <span class="input-suffix">months</span>
+            </div>
+          </div>
+
+          <div class="input-group">
+            <label>One-Time Payment Now</label>
+            <div class="input-wrapper">
+              <span class="input-prefix" id="currencySymbol5">$</span>
+              <input
+                type="number"
+                id="oneTimePayment"
+                class="has-prefix"
+                value="0"
+                step="100"
+                min="0"
+              />
+            </div>
+          </div>
+
+          <div class="presets">
+            <button class="preset-btn" data-preset="minimum">
+              Pay Minimum Only
+            </button>
+            <button class="preset-btn" data-preset="noSpending">
+              Stop New Spending
+            </button>
+            <button class="preset-btn" data-preset="extra100">
+              Pay +$100 More
+            </button>
+          </div>
+        </div>
+
+        <!-- Results Panel -->
+        <div class="card results-panel">
+          <div class="card-title">Results</div>
+
+          <div class="warning-banner" id="warningBanner">
+            <span class="warning-icon">⚠️</span>
+            <span id="warningText"
+              >Your debt will grow! Payment doesn't cover interest and new
+              spending.</span
+            >
+          </div>
+
+          <div class="summary-box">
+            <p class="summary-text" id="summaryText">Loading...</p>
+          </div>
+
+          <div class="metrics-grid">
+            <div class="metric accent">
+              <div class="metric-value" id="monthsToPayoff">—</div>
+              <div class="metric-label">Months to Payoff</div>
+            </div>
+            <div class="metric warning">
+              <div class="metric-value" id="totalInterest">—</div>
+              <div class="metric-label">Total Interest</div>
+            </div>
+            <div class="metric danger">
+              <div class="metric-value" id="totalFees">—</div>
+              <div class="metric-label">Total Fees</div>
+            </div>
+            <div class="metric purple">
+              <div class="metric-value" id="totalPaid">—</div>
+              <div class="metric-label">Total Paid</div>
+            </div>
+            <div class="metric">
+              <div class="metric-value" id="finalBalance">—</div>
+              <div class="metric-label">Final Balance</div>
+            </div>
+            <div class="metric success">
+              <div class="metric-value" id="interestSaved">—</div>
+              <div class="metric-label">Interest Saved*</div>
+            </div>
+          </div>
+
+          <div class="charts-section">
+            <div class="chart-container">
+              <div class="chart-title">Balance Over Time</div>
+              <svg
+                class="line-chart"
+                id="lineChart"
+                viewBox="0 0 500 200"
+                preserveAspectRatio="xMidYMid meet"
+              >
+                <defs>
+                  <linearGradient
+                    id="chartGradient"
+                    x1="0"
+                    y1="0"
+                    x2="0"
+                    y2="1"
+                  >
+                    <stop offset="0%" stop-color="rgba(34, 211, 238, 0.3)" />
+                    <stop offset="100%" stop-color="rgba(34, 211, 238, 0)" />
+                  </linearGradient>
+                </defs>
+                <g class="chart-grid" id="chartGrid"></g>
+                <path class="chart-area" id="chartArea"></path>
+                <path class="chart-line" id="chartLine"></path>
+                <g class="chart-axis" id="chartAxis"></g>
+              </svg>
+            </div>
+
+            <div class="chart-container">
+              <div class="chart-title">Payment Breakdown</div>
+              <div class="bar-chart">
+                <div class="stacked-bar" id="stackedBar">
+                  <div
+                    class="bar-segment principal"
+                    id="barPrincipal"
+                    style="flex: 1"
+                  ></div>
+                  <div
+                    class="bar-segment interest"
+                    id="barInterest"
+                    style="flex: 0"
+                  ></div>
+                  <div
+                    class="bar-segment fees"
+                    id="barFees"
+                    style="flex: 0"
+                  ></div>
+                </div>
+                <div class="bar-legend">
+                  <div class="legend-item">
+                    <span class="legend-dot principal"></span>
+                    <span>Principal</span>
+                    <span class="legend-value" id="legendPrincipal">$0</span>
+                  </div>
+                  <div class="legend-item">
+                    <span class="legend-dot interest"></span>
+                    <span>Interest</span>
+                    <span class="legend-value" id="legendInterest">$0</span>
+                  </div>
+                  <div class="legend-item">
+                    <span class="legend-dot fees"></span>
+                    <span>Fees</span>
+                    <span class="legend-value" id="legendFees">$0</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="education-section">
+            <div class="education-grid">
+              <div class="edu-card">
+                <div class="edu-icon">💰</div>
+                <div class="edu-title">This Month's Interest</div>
+                <div class="edu-value" id="eduInterest">$0</div>
+                <p class="edu-text">
+                  This is how much interest accrues on your balance each month
+                  at your current APR.
+                </p>
+              </div>
+              <div class="edu-card">
+                <div class="edu-icon">⏳</div>
+                <div class="edu-title">Minimum Payment Trap</div>
+                <div class="edu-value" id="eduMinTime">0 years</div>
+                <p class="edu-text">
+                  Paying only the minimum extends your debt for years and costs
+                  significantly more.
+                </p>
+              </div>
+              <div class="edu-card">
+                <div class="edu-icon">📈</div>
+                <div class="edu-title">Fees Add Up</div>
+                <div class="edu-value" id="eduFeesTotal">$0</div>
+                <p class="edu-text">
+                  Monthly fees compound the problem. Even small fees add up over
+                  time.
+                </p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <footer class="footer">
+        <div class="footer__links">
+          Built by <a href="https://briansigafoos.com">Brian Sigafoos</a> ·
+          <a href="https://github.com/BrianSigafoos/debt-calc">GitHub</a> ·
+          <a href="https://tools.bfoos.net">More tools</a>
+        </div>
+        <div class="footer__meta">
+          A simple calculator to help you understand and conquer debt.
+        </div>
+      </footer>
+    </div>
+
+    <script src="app.js" defer></script>
+  </body>
+</html>
