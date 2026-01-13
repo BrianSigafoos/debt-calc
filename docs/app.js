@@ -149,9 +149,9 @@ function runSimulation(params) {
   let paidOff = currentBalance === 0;
   let debtGrowing = false;
 
-  // Check if debt will grow
-  const monthlyInterest = currentBalance * monthlyRate;
-  if (payment <= monthlyInterest + newSpending + fees && currentBalance > 0) {
+  // Check if debt will grow based on next month's balance/charges
+  const monthlyInterest = (currentBalance + newSpending) * monthlyRate;
+  if (payment <= monthlyInterest + newSpending + fees && (currentBalance > 0 || newSpending > 0)) {
     debtGrowing = true;
   }
 
@@ -195,7 +195,7 @@ function runSimulation(params) {
     finalBalance: currentBalance,
     balanceHistory,
     debtGrowing,
-    monthlyInterest: balance * monthlyRate
+    monthlyInterest
   };
 }
 
@@ -254,7 +254,7 @@ function updateUI() {
 
   // Interest saved (compared to minimum payment)
   const minPayment = calcMinimumPayment(params.balance, params.apr);
-  const minResult = runSimulation({ ...params, payment: minPayment, oneTimePayment: 0 });
+  const minResult = runSimulation({ ...params, payment: minPayment });
   const interestSaved = minResult.totalInterestPaid - result.totalInterestPaid;
   elements.interestSaved.textContent = interestSaved > 0 ? formatCurrency(interestSaved, true) : '—';
 
@@ -297,7 +297,14 @@ function updateUI() {
 
 // Draw line chart
 function drawLineChart(data) {
-  if (data.length < 2) return;
+  const plotData = data.length === 1 ? [data[0], data[0]] : data;
+  if (plotData.length < 2) {
+    elements.chartLine.setAttribute('d', '');
+    elements.chartArea.setAttribute('d', '');
+    elements.chartGrid.innerHTML = '';
+    elements.chartAxis.innerHTML = '';
+    return;
+  }
 
   const width = 500;
   const height = 200;
@@ -305,8 +312,8 @@ function drawLineChart(data) {
   const chartWidth = width - padding.left - padding.right;
   const chartHeight = height - padding.top - padding.bottom;
 
-  const maxBalance = Math.max(...data, 1);
-  const xScale = (i) => padding.left + (i / (data.length - 1)) * chartWidth;
+  const maxBalance = Math.max(...plotData, 1);
+  const xScale = (i) => padding.left + (i / (plotData.length - 1)) * chartWidth;
   const yScale = (v) => padding.top + chartHeight - (v / maxBalance) * chartHeight;
 
   // Draw grid
@@ -326,8 +333,8 @@ function drawLineChart(data) {
     axisHTML += `<text x="${padding.left - 8}" y="${y + 4}" text-anchor="end">${formatCurrency(value, true)}</text>`;
   }
   // X axis
-  const months = data.length - 1;
-  const xLabels = [0, Math.floor(months / 2), months];
+  const months = plotData.length - 1;
+  const xLabels = Array.from(new Set([0, Math.floor(months / 2), months]));
   xLabels.forEach(m => {
     if (m <= months) {
       axisHTML += `<text x="${xScale(m)}" y="${height - 8}" text-anchor="middle">${m}mo</text>`;
@@ -336,11 +343,11 @@ function drawLineChart(data) {
   elements.chartAxis.innerHTML = axisHTML;
 
   // Draw line
-  const points = data.map((v, i) => `${xScale(i)},${yScale(v)}`);
+  const points = plotData.map((v, i) => `${xScale(i)},${yScale(v)}`);
   elements.chartLine.setAttribute('d', `M${points.join(' L')}`);
 
   // Draw area
-  const areaPath = `M${xScale(0)},${yScale(0)} L${points.join(' L')} L${xScale(data.length - 1)},${height - padding.bottom} L${xScale(0)},${height - padding.bottom} Z`;
+  const areaPath = `M${xScale(0)},${yScale(0)} L${points.join(' L')} L${xScale(plotData.length - 1)},${height - padding.bottom} L${xScale(0)},${height - padding.bottom} Z`;
   elements.chartArea.setAttribute('d', areaPath);
 }
 
