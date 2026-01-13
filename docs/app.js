@@ -1,7 +1,85 @@
 // State
 let currency = 'USD';
-let fxRate = 1;
 const currencySymbols = { USD: '$', EUR: '€', GBP: '£', ZAR: 'R' };
+
+// Default values
+const defaults = {
+  balance: 5000,
+  apr: 22.99,
+  payment: 200,
+  fees: 0,
+  newSpending: 0,
+  timeLimit: 60,
+  oneTimePayment: 0
+};
+
+// URL parameter keys (short for cleaner URLs)
+const paramKeys = {
+  balance: 'b',
+  apr: 'a',
+  payment: 'p',
+  fees: 'f',
+  newSpending: 's',
+  timeLimit: 't',
+  oneTimePayment: 'o'
+};
+
+// Read URL parameters and set input values
+function loadFromURL() {
+  const params = new URLSearchParams(window.location.search);
+  
+  // Load currency
+  const urlCurrency = params.get('c');
+  if (urlCurrency && currencySymbols[urlCurrency]) {
+    currency = urlCurrency;
+    document.querySelector('.currency-btn.active')?.classList.remove('active');
+    document.querySelector(`.currency-btn[data-currency="${currency}"]`)?.classList.add('active');
+  }
+  
+  // Load input values
+  for (const [key, shortKey] of Object.entries(paramKeys)) {
+    const value = params.get(shortKey);
+    if (value !== null) {
+      const el = document.getElementById(key);
+      if (el) el.value = value;
+    }
+  }
+  
+  updateCurrencySymbols();
+}
+
+// Update URL with current values (only non-default values)
+function updateURL() {
+  const params = new URLSearchParams();
+  
+  // Add currency if not USD
+  if (currency !== 'USD') {
+    params.set('c', currency);
+  }
+  
+  // Add input values
+  for (const [key, shortKey] of Object.entries(paramKeys)) {
+    const el = document.getElementById(key);
+    if (el) {
+      const value = parseFloat(el.value);
+      if (value !== defaults[key]) {
+        params.set(shortKey, el.value);
+      }
+    }
+  }
+  const newURL = params.toString() 
+    ? `${window.location.pathname}?${params.toString()}`
+    : window.location.pathname;
+  window.history.replaceState({}, '', newURL);
+}
+
+// Update currency symbols in the UI
+function updateCurrencySymbols() {
+  const symbol = currencySymbols[currency];
+  document.querySelectorAll('[id^="currencySymbol"]').forEach(el => {
+    el.textContent = symbol;
+  });
+}
 
 // Elements
 const elements = {
@@ -12,8 +90,6 @@ const elements = {
   newSpending: document.getElementById('newSpending'),
   timeLimit: document.getElementById('timeLimit'),
   oneTimePayment: document.getElementById('oneTimePayment'),
-  fxRate: document.getElementById('fxRate'),
-  fxRow: document.getElementById('fxRow'),
   warningBanner: document.getElementById('warningBanner'),
   warningText: document.getElementById('warningText'),
   summaryText: document.getElementById('summaryText'),
@@ -40,21 +116,21 @@ const elements = {
 
 // Format currency
 function formatCurrency(amount, compact = false) {
-  const absAmount = Math.abs(amount * fxRate);
+  const absAmount = Math.abs(amount);
   if (compact && absAmount >= 1000) {
     return new Intl.NumberFormat('en-US', {
       style: 'currency',
       currency: currency,
       notation: 'compact',
       maximumFractionDigits: 1
-    }).format(amount * fxRate);
+    }).format(amount);
   }
   return new Intl.NumberFormat('en-US', {
     style: 'currency',
     currency: currency,
     minimumFractionDigits: 0,
     maximumFractionDigits: 0
-  }).format(amount * fxRate);
+  }).format(amount);
 }
 
 // Simulation
@@ -214,6 +290,9 @@ function updateUI() {
 
   // Line chart
   drawLineChart(result.balanceHistory);
+
+  // Update URL for sharing
+  updateURL();
 }
 
 // Draw line chart
@@ -265,43 +344,6 @@ function drawLineChart(data) {
   elements.chartArea.setAttribute('d', areaPath);
 }
 
-// Update currency symbols
-function updateCurrencySymbols() {
-  const symbol = currencySymbols[currency];
-  document.querySelectorAll('[id^="currencySymbol"]').forEach(el => {
-    el.textContent = symbol;
-  });
-}
-
-// Currency toggle
-document.querySelectorAll('.currency-btn').forEach(btn => {
-  btn.addEventListener('click', () => {
-    document.querySelector('.currency-btn.active').classList.remove('active');
-    btn.classList.add('active');
-    currency = btn.dataset.currency;
-    
-    if (currency === 'USD') {
-      elements.fxRow.classList.remove('visible');
-      fxRate = 1;
-    } else {
-      elements.fxRow.classList.add('visible');
-      // Default FX rates
-      const defaultRates = { EUR: 0.92, GBP: 0.79, ZAR: 18.5 };
-      elements.fxRate.value = defaultRates[currency] || 1;
-      fxRate = parseFloat(elements.fxRate.value);
-    }
-    
-    updateCurrencySymbols();
-    updateUI();
-  });
-});
-
-// FX rate change
-elements.fxRate.addEventListener('input', () => {
-  fxRate = parseFloat(elements.fxRate.value) || 1;
-  updateUI();
-});
-
 // Presets
 document.querySelectorAll('.preset-btn').forEach(btn => {
   btn.addEventListener('click', () => {
@@ -324,11 +366,53 @@ document.querySelectorAll('.preset-btn').forEach(btn => {
   });
 });
 
+// Currency toggle
+document.querySelectorAll('.currency-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelector('.currency-btn.active').classList.remove('active');
+    btn.classList.add('active');
+    currency = btn.dataset.currency;
+    updateCurrencySymbols();
+    updateUI();
+  });
+});
+
 // Input listeners
 const inputs = ['balance', 'apr', 'payment', 'fees', 'newSpending', 'timeLimit', 'oneTimePayment'];
 inputs.forEach(id => {
   elements[id].addEventListener('input', updateUI);
 });
 
-// Initial update
+// Theme toggle
+const themeToggle = document.getElementById('themeToggle');
+if (themeToggle) {
+  const root = document.documentElement;
+  const saved = window.localStorage.getItem('theme');
+  const prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+  const initial = saved || (prefersDark ? 'dark' : 'light');
+
+  const applyTheme = (theme, persist) => {
+    root.setAttribute('data-theme', theme);
+    themeToggle.setAttribute('aria-pressed', theme === 'dark' ? 'true' : 'false');
+    if (persist) window.localStorage.setItem('theme', theme);
+  };
+
+  applyTheme(initial, false);
+
+  themeToggle.addEventListener('click', () => {
+    const current = root.getAttribute('data-theme') || 'light';
+    const next = current === 'dark' ? 'light' : 'dark';
+    applyTheme(next, true);
+  });
+
+  // Listen for system theme changes
+  window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', (e) => {
+    if (!window.localStorage.getItem('theme')) {
+      applyTheme(e.matches ? 'dark' : 'light', false);
+    }
+  });
+}
+
+// Load from URL and initialize
+loadFromURL();
 updateUI();

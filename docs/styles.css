@@ -1,4 +1,30 @@
+/* Light theme (default) */
 :root {
+  color-scheme: light;
+  --bg-primary: #f8fafc;
+  --bg-secondary: #ffffff;
+  --bg-card: #ffffff;
+  --bg-input: #f1f5f9;
+  --border: #e2e8f0;
+  --text-primary: #0f172a;
+  --text-secondary: #475569;
+  --text-muted: #94a3b8;
+  --accent: #0891b2;
+  --accent-glow: rgba(8, 145, 178, 0.15);
+  --warning: #d97706;
+  --warning-glow: rgba(217, 119, 6, 0.15);
+  --danger: #dc2626;
+  --danger-glow: rgba(220, 38, 38, 0.15);
+  --success: #059669;
+  --success-glow: rgba(5, 150, 105, 0.15);
+  --purple: #7c3aed;
+  --pink: #db2777;
+  --toggle-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+}
+
+/* Dark theme */
+html[data-theme="dark"] {
+  color-scheme: dark;
   --bg-primary: #0a0e14;
   --bg-secondary: #12171f;
   --bg-card: #1a2029;
@@ -17,6 +43,7 @@
   --success-glow: rgba(16, 185, 129, 0.15);
   --purple: #a78bfa;
   --pink: #f472b6;
+  --toggle-shadow: 0 8px 20px rgba(0, 0, 0, 0.4);
 }
 
 * {
@@ -33,11 +60,42 @@ body {
   line-height: 1.6;
 }
 
-/* Background pattern */
+/* Background pattern - light */
 body::before {
   content: "";
   position: fixed;
   inset: 0;
+  background:
+    radial-gradient(
+      ellipse at 20% 0%,
+      rgba(8, 145, 178, 0.08) 0%,
+      transparent 50%
+    ),
+    radial-gradient(
+      ellipse at 80% 100%,
+      rgba(124, 58, 237, 0.06) 0%,
+      transparent 50%
+    ),
+    repeating-linear-gradient(
+      0deg,
+      transparent,
+      transparent 100px,
+      rgba(0, 0, 0, 0.03) 100px,
+      rgba(0, 0, 0, 0.03) 101px
+    ),
+    repeating-linear-gradient(
+      90deg,
+      transparent,
+      transparent 100px,
+      rgba(0, 0, 0, 0.03) 100px,
+      rgba(0, 0, 0, 0.03) 101px
+    );
+  pointer-events: none;
+  z-index: -1;
+}
+
+/* Background pattern - dark */
+html[data-theme="dark"] body::before {
   background:
     radial-gradient(
       ellipse at 20% 0%,
@@ -63,8 +121,53 @@ body::before {
       rgba(42, 52, 65, 0.1) 100px,
       rgba(42, 52, 65, 0.1) 101px
     );
-  pointer-events: none;
-  z-index: -1;
+}
+
+/* Theme toggle button */
+.theme-toggle {
+  position: fixed;
+  top: 20px;
+  right: 20px;
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+  border: 1px solid var(--border);
+  background: var(--bg-card);
+  color: var(--text-primary);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  box-shadow: var(--toggle-shadow);
+  z-index: 100;
+  transition: all 0.2s;
+}
+
+.theme-toggle:hover {
+  border-color: var(--accent);
+  transform: scale(1.05);
+}
+
+.theme-toggle .icon {
+  width: 20px;
+  height: 20px;
+  stroke: currentColor;
+  fill: none;
+  stroke-width: 1.6;
+}
+
+.theme-toggle .icon-moon {
+  display: none;
+  fill: currentColor;
+  stroke: none;
+}
+
+html[data-theme="dark"] .theme-toggle .icon-sun {
+  display: none;
+}
+
+html[data-theme="dark"] .theme-toggle .icon-moon {
+  display: block;
 }
 
 .container {
@@ -264,17 +367,6 @@ input::-webkit-outer-spin-button,
 input::-webkit-inner-spin-button {
   -webkit-appearance: none;
   margin: 0;
-}
-
-.fx-row {
-  display: none;
-  margin-top: 1rem;
-  padding-top: 1rem;
-  border-top: 1px dashed var(--border);
-}
-
-.fx-row.visible {
-  display: block;
 }
 
 /* Presets */
